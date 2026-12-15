@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hva koster bilen</title>
+<meta name="claude:search" content="Kalkulator for bilhold som sammenligner elbil, bensinbil og dieselbil. Du legger inn innkjøpspris, kjørelengde, eierperiode, drivstoff- og strømpriser, forsikring, service, dekk og bompenger, og får kostnad per kilometer, per måned og totalt. Stramt, tabellpreget oppsett i stein, svart og teglrødt med stolpediagram over kostnadsfordelingen. Også kjent som TCO-kalkulator eller totalkostnad for bil.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e7e4df;--panel:#fff;--ink:#1b1a18;--mute:#6b665f;--line:#d3cec6;--acc:#c8371e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#171513;--panel:#221f1c;--ink:#efebe6;--mute:#a49d94;--line:#3a3531;--acc:#ec5a3e}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#171513;--panel:#221f1c;--ink:#efebe6;--mute:#a49d94;--line:#3a3531;--acc:#ec5a3e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);text-align:right;font-variant-numeric:tabular-nums}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:36px 0 20px}
+header h1{font-size:clamp(32px,5vw,52px)}
+header p{margin:10px 0 0;color:var(--mute);max-width:62ch}
+.shared{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-top:22px;background:var(--ink);color:var(--bg);padding:16px;border-radius:10px}
+.shared label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.shared input{background:var(--bg);color:var(--ink);border:0}
+.shared .tools{display:flex;align-items:end}
+@media(max-width:600px){header{padding:24px 0 14px}.shared{grid-template-columns:1fr 1fr;gap:10px;padding:12px}.shared .tools{grid-column:1/-1}.shared .tools button{width:100%}}
+button{min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid currentColor;background:transparent;cursor:pointer;font-weight:500}
+</style>
+<header class="wrap">
+  <h1>Hva koster bilen egentlig?</h1>
+  <p>Sammenlign elbil, bensin og diesel. Juster tallene under, så regnes kostnad per kilometer og totalkostnad for hele eierperioden ut med en gang.</p>
+  <div class="shared">
+    <label>Kjørelengde per år (km)<input id="km" type="number" inputmode="numeric" min="0" step="1000"></label>
+    <label>Eierperiode (år)<input id="yrs" type="number" inputmode="numeric" min="1" max="20" step="1"></label>
+    <label>Rente / kapitalkostnad (%)<input id="rate" type="number" inputmode="decimal" min="0" step="0.1"></label>
+    <div class="tools"><button id="reset" type="button">Tilbakestill eksempeltall</button></div>
+  </div>
+</header>
+
+<style>
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--panel);border-radius:10px;padding:20px;border:2px solid transparent}
+.card.best{border-color:var(--acc)}
+.card h2{font-size:24px;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:700;color:#fff;background:var(--acc);padding:2px 8px;border-radius:99px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 4px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.big b{display:block;font-size:26px;line-height:1.1;font-weight:800;white-space:nowrap}
+@media(max-width:700px){.big b{font-size:clamp(20px,7vw,30px)}}
+@media(min-width:1100px){.big b{font-size:30px}}
+.big span{font-size:13px;color:var(--mute)}
+.sub{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);padding-top:8px}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;justify-content:space-between;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"Skjul";font-size:13px;font-weight:500;color:var(--acc)}
+details:not([open]) summary::after{content:"Vis"}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.f small{display:block;color:var(--mute);font-size:13px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+</style>
+<section class="wrap">
+  <div class="res" id="cards"><p id="err" style="color:var(--acc)">Kalkulatoren lastes … Hvis denne teksten blir stående, kunne ikke nettleseren kjøre kalkulatoren.</p></div>
+  <p class="note">Eksempeltallene er grove anslag for norske forhold i desember 2026, ikke faktiske priser. Bytt dem ut med tall for bilene du vurderer.</p>
+</section>
+
+<style>
+.cmp{margin:40px auto 56px}
+.cmp h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.cmp>p{color:var(--mute);margin:0 0 18px}
+.row{display:grid;grid-template-columns:90px minmax(0,1fr) 130px;gap:12px;align-items:center;margin:10px 0}
+.row .n{font-weight:700}
+.row .v{text-align:right;font-weight:700}
+.bar{display:flex;height:34px;border-radius:4px;overflow:hidden;background:var(--panel)}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+table{width:100%;border-collapse:collapse;margin-top:28px;background:var(--panel);border-radius:10px;overflow:hidden;font-variant-numeric:tabular-nums}
+th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:14px;color:var(--mute);font-weight:500}
+tfoot td{font-weight:800;border-bottom:0}
+@media(max-width:600px){.row{grid-template-columns:64px minmax(0,1fr);}.row .v{grid-column:2;text-align:left;margin-top:-6px}}
+</style>
+<section class="wrap cmp">
+  <h2 id="verdict">Kostnad for hele eierperioden</h2>
+  <p id="verdictSub"></p>
+  <div id="bars"></div>
+  <div class="legend" id="legend"></div>
+  <div class="scroll"><table id="tbl"></table></div>
+</section>
+
+<script>
+window.onerror=function(m,u,l){var e=document.getElementById('err');if(e)e.textContent='Feil i kalkulatoren: '+m+' (linje '+l+')';};
+{
+const CARS=[
+ {id:'el',name:'Elbil',unit:'kWh/mil',price:450000,cons:1.8,ep:1.8,fast:5.5,fastShare:20,ins:9000,serv:3000,tyre:3500,toll:6000,dep:13},
+ {id:'bensin',name:'Bensin',unit:'l/mil',price:400000,cons:0.65,ep:20.5,ins:9500,serv:6000,tyre:3000,toll:12000,dep:14},
+ {id:'diesel',name:'Diesel',unit:'l/mil',price:430000,cons:0.55,ep:20,ins:9500,serv:7000,tyre:3000,toll:13000,dep:15}
+];
+const SHARED={km:15000,yrs:5,rate:5};
+const PARTS=[
+ ['dep','Verditap','#1b1a18'],['energy','Strøm/drivstoff','#c8371e'],['ins','Forsikring','#8a8580'],
+ ['serv','Service og dekk','#d99a84'],['toll','Bom og parkering','#5c5853'],['cap','Kapitalkostnad','#bdb6ac']
+];
+const KEY='bilkalk-v1';
+let state;
+function fresh(){return {s:{...SHARED},c:CARS.map(c=>({...c}))}}
+try{state=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!state||!state.c||state.c.length!==3)state=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const kr=n=>Math.round(n).toLocaleString('nb-NO')+' kr';
+const kr2=n=>n.toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2})+' kr';
+
+const FIELDS=c=>[
+ ['price','Innkjøpspris','kr'],
+ ['dep','Verditap per år','% av verdien'],
+ ['cons','Forbruk',c.unit],
+ ['ep',c.id==='el'?'Strømpris hjemme':'Drivstoffpris',c.id==='el'?'kr/kWh inkl. nettleie':'kr/liter'],
+ ...(c.id==='el'?[['fast','Pris hurtiglading','kr/kWh'],['fastShare','Andel hurtiglading','%']]:[]),
+ ['ins','Forsikring','kr/år, inkl. trafikkforsikringsavgift'],
+ ['serv','Service og vedlikehold','kr/år'],
+ ['tyre','Dekk og dekkskift','kr/år'],
+ ['toll','Bompenger og parkering','kr/år']
+];
+
+function calc(c){
+ const {km,yrs,rate}=state.s, n=Math.max(1,+yrs||1), K=Math.max(0,+km||0);
+ const resid=c.price*Math.pow(1-(+c.dep||0)/100,n);
+ const dep=c.price-resid;
+ const p=c.id==='el'?(c.ep*(1-c.fastShare/100)+c.fast*c.fastShare/100):c.ep;
+ const energy=K/10*c.cons*p*n;
+ const cap=(c.price+resid)/2*(+rate||0)/100*n;
+ const parts={dep,energy,ins:c.ins*n,serv:(c.serv+c.tyre)*n,toll:c.toll*n,cap};
+ const total=Object.values(parts).reduce((a,b)=>a+b,0);
+ return {parts,total,resid,perKm:K?total/(K*n):0,perYear:total/n,perMonth:total/n/12,energyKm:K?energy/(K*n):0};
+}
+
+const cards=document.getElementById('cards');
+cards.innerHTML=state.c.map((c,i)=>`<article class="card" id="card-${c.id}">
+ <h2>${c.name} <span class="tag" hidden>Billigst</span></h2>
+ <div class="big"><div><b class="num" data-o="perKm"></b><span>per km</span></div><div><b class="num" data-o="total"></b><span>totalt</span></div></div>
+ <div class="sub"><span>Per måned</span><span class="num" data-o="perMonth"></span></div>
+ <div class="sub"><span>Per år</span><span class="num" data-o="perYear"></span></div>
+ <div class="sub"><span>Energi per km</span><span class="num" data-o="energyKm"></span></div>
+ <div class="sub"><span>Restverdi ved salg</span><span class="num" data-o="resid"></span></div>
+ <details open><summary>Forutsetninger for ${c.name.toLowerCase()}</summary>
+ ${FIELDS(c).map(([k,l,u])=>`<label class="f"><span>${l}<small>${u}</small></span><input type="number" inputmode="decimal" step="any" min="0" data-car="${i}" data-k="${k}" id="${c.id}-${k}"></label>`).join('')}
+ </details></article>`).join('');
+
+document.getElementById('legend').innerHTML=PARTS.map(([,l,col])=>`<span style="--c:${col}">${l}</span>`).join('');
+
+function fill(){
+ for(const k in state.s)document.getElementById(k).value=state.s[k];
+ document.querySelectorAll('[data-car]').forEach(el=>el.value=state.c[el.dataset.car][el.dataset.k]);
+}
+
+function render(){
+ const R=state.c.map(calc);
+ const minI=R.reduce((m,r,i)=>r.total<R[m].total?i:m,0);
+ const max=Math.max(...R.map(r=>r.total),1);
+ state.c.forEach((c,i)=>{
+  const card=document.getElementById('card-'+c.id),r=R[i];
+  card.querySelectorAll('[data-o]').forEach(el=>{const o=el.dataset.o;el.textContent=(o==='perKm'||o==='energyKm')?kr2(r[o]):kr(r[o])});
+  card.classList.toggle('best',i===minI);card.querySelector('.tag').hidden=i!==minI;
+ });
+ const s=state.s,sorted=R.map((r,i)=>[r,i]).sort((a,b)=>a[0].total-b[0].total);
+ const best=state.c[sorted[0][1]].name, diff=sorted[1][0].total-sorted[0][0].total;
+ document.getElementById('verdict').textContent=`${best} er billigst – ${kr(diff)} spart over ${s.yrs} år`;
+ document.getElementById('verdictSub').textContent=`Sammenlignet med nest billigste alternativ (${state.c[sorted[1][1]].name.toLowerCase()}), ved ${(+s.km).toLocaleString('nb-NO')} km i året. Det tilsvarer ${kr(diff/s.yrs/12)} i måneden.`;
+ document.getElementById('bars').innerHTML=state.c.map((c,i)=>`<div class="row"><span class="n">${c.name}</span><div class="bar" style="width:${R[i].total/max*100}%">${PARTS.map(([k,l,col])=>`<i title="${l}: ${kr(R[i].parts[k])}" style="background:${col};width:${R[i].total?R[i].parts[k]/R[i].total*100:0}%"></i>`).join('')}</div><span class="v num">${kr(R[i].total)}</span></div>`).join('');
+ document.getElementById('tbl').innerHTML=`<thead><tr><th>Kostnad over ${s.yrs} år</th>${state.c.map(c=>`<th>${c.name}</th>`).join('')}</tr></thead><tbody>${PARTS.map(([k,l])=>`<tr><td>${l}</td>${R.map(r=>`<td>${kr(r.parts[k])}</td>`).join('')}</tr>`).join('')}<tr><td>Per km</td>${R.map(r=>`<td>${kr2(r.perKm)}</td>`).join('')}</tr></tbody><tfoot><tr><td>Totalt</td>${R.map(r=>`<td>${kr(r.total)}</td>`).join('')}</tr></tfoot>`;
+}
+
+document.addEventListener('input',e=>{
+ const t=e.target;if(t.tagName!=='INPUT')return;
+ const v=t.value===''?0:+t.value;
+ if(t.dataset.car)state.c[t.dataset.car][t.dataset.k]=v;else if(t.id in state.s)state.s[t.id]=v;
+ save();render();
+});
+document.getElementById('reset').addEventListener('click',()=>{state=fresh();save();fill();render()});
+fill();render();
+}
+</script>
+</body>
+</html>
